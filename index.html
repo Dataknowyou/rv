@@ -1,0 +1,1314 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>智能英语单词闪卡系统</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #333;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .container {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 15px;
+            overflow: hidden;
+        }
+
+        header {
+            text-align: center;
+            padding: 20px 15px;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 15px;
+            margin-bottom: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+        }
+
+        h1 {
+            font-size: 24px;
+            margin-bottom: 5px;
+            color: #4a6cf7;
+        }
+
+        .subtitle {
+            color: #666;
+            font-size: 14px;
+        }
+
+        .mode-selector {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .mode-btn {
+            flex: 1;
+            padding: 12px 15px;
+            background: white;
+            border: 2px solid #4a6cf7;
+            border-radius: 10px;
+            font-size: 14px;
+            font-weight: 600;
+            color: #4a6cf7;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            min-width: 120px;
+        }
+
+        .mode-btn.active {
+            background: #4a6cf7;
+            color: white;
+            transform: translateY(-2px);
+        }
+
+        .lang-toggle {
+            padding: 12px 20px;
+            background: white;
+            border: 2px solid #ff6b6b;
+            border-radius: 10px;
+            font-size: 14px;
+            font-weight: 600;
+            color: #ff6b6b;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .lang-toggle.active {
+            background: #ff6b6b;
+            color: white;
+        }
+
+        .main-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .card-container {
+            perspective: 1500px;
+            margin-bottom: 20px;
+            height: 400px;
+            flex-shrink: 0;
+        }
+
+        .flashcard {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            transform-style: preserve-3d;
+            transition: transform 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            border-radius: 20px;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.2);
+            cursor: pointer;
+        }
+
+        .flashcard.flipped {
+            transform: rotateY(180deg);
+        }
+
+        .card-front, .card-back {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            border-radius: 20px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 30px;
+        }
+
+        .card-front {
+            background: linear-gradient(135deg, #4a6cf7 0%, #6a11cb 100%);
+            color: white;
+        }
+
+        .card-back {
+            background: linear-gradient(135deg, #ff7e5f 0%, #feb47b 100%);
+            color: white;
+            transform: rotateY(180deg);
+        }
+
+        .word {
+            font-size: 42px;
+            font-weight: 700;
+            margin-bottom: 10px;
+            text-align: center;
+        }
+
+        .phonetic {
+            font-size: 20px;
+            margin-bottom: 15px;
+            opacity: 0.9;
+            font-style: italic;
+        }
+
+        .meaning {
+            font-size: 32px;
+            font-weight: 600;
+            margin-bottom: 15px;
+            text-align: center;
+        }
+
+        .example {
+            font-size: 16px;
+            font-style: italic;
+            text-align: center;
+            line-height: 1.5;
+            opacity: 0.9;
+            max-width: 90%;
+            margin-bottom: 20px;
+        }
+
+        .card-tag {
+            position: absolute;
+            top: 15px;
+            left: 15px;
+            background: rgba(255, 255, 255, 0.2);
+            padding: 6px 15px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .card-number {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            background: rgba(255, 255, 255, 0.2);
+            padding: 6px 15px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .favorite-btn {
+            position: absolute;
+            bottom: 15px;
+            right: 15px;
+            background: rgba(255, 255, 255, 0.2);
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 22px;
+            cursor: pointer;
+            border: none;
+            color: white;
+        }
+
+        .favorite-btn.active {
+            color: #ff4757;
+        }
+
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin: 20px 0;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            font-size: 14px;
+            font-weight: 600;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            min-width: 140px;
+            justify-content: center;
+        }
+
+        .btn-primary {
+            background: #4a6cf7;
+            color: white;
+        }
+
+        .btn-secondary {
+            background: white;
+            color: #4a6cf7;
+            border: 2px solid #4a6cf7;
+        }
+
+        .btn-accent {
+            background: #ff6b6b;
+            color: white;
+        }
+
+        .stats {
+            display: flex;
+            justify-content: space-around;
+            background: rgba(255, 255, 255, 0.95);
+            padding: 15px;
+            border-radius: 15px;
+            margin-bottom: 20px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.08);
+        }
+
+        .stat-item {
+            text-align: center;
+            flex: 1;
+        }
+
+        .stat-value {
+            font-size: 24px;
+            font-weight: 700;
+            color: #4a6cf7;
+            margin-bottom: 5px;
+        }
+
+        .stat-label {
+            font-size: 12px;
+            color: #666;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.85);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .modal-content {
+            background: white;
+            width: 100%;
+            max-width: 500px;
+            border-radius: 20px;
+            padding: 25px;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #f0f0f0;
+        }
+
+        .modal-title {
+            font-size: 20px;
+            color: #4a6cf7;
+            font-weight: 700;
+        }
+
+        .close-modal {
+            font-size: 28px;
+            cursor: pointer;
+            color: #999;
+            line-height: 1;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #333;
+        }
+
+        .form-input {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #ddd;
+            border-radius: 10px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+
+        .form-input:focus {
+            outline: none;
+            border-color: #4a6cf7;
+        }
+
+        .add-word-btn {
+            width: 100%;
+            padding: 14px;
+            background: #4a6cf7;
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        .add-word-btn:hover {
+            background: #3a5ce5;
+        }
+
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #4a6cf7;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .message {
+            padding: 10px 15px;
+            border-radius: 10px;
+            margin-top: 10px;
+            font-size: 14px;
+            display: none;
+        }
+
+        .message.success {
+            background: #d4edda;
+            color: #155724;
+            display: block;
+        }
+
+        .message.error {
+            background: #f8d7da;
+            color: #721c24;
+            display: block;
+        }
+
+        .favorites-list {
+            margin-top: 20px;
+        }
+
+        .favorite-item {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .favorite-word {
+            font-weight: 700;
+            font-size: 18px;
+            color: #4a6cf7;
+        }
+
+        .favorite-meaning {
+            color: #666;
+            font-size: 14px;
+            margin-top: 5px;
+        }
+
+        .remove-btn {
+            background: #ff6b6b;
+            color: white;
+            border: none;
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 14px;
+        }
+
+        .empty-message {
+            text-align: center;
+            padding: 40px 20px;
+            color: #999;
+        }
+
+        .pronunciation-btn {
+            padding: 10px 20px;
+            background: rgba(255, 255, 255, 0.2);
+            border: none;
+            border-radius: 25px;
+            color: white;
+            font-size: 14px;
+            cursor: pointer;
+            margin-top: 15px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        @media (max-width: 768px) {
+            .card-container {
+                height: 350px;
+            }
+            
+            .word {
+                font-size: 32px;
+            }
+            
+            .meaning {
+                font-size: 28px;
+            }
+            
+            .mode-btn {
+                min-width: 100px;
+                padding: 10px;
+            }
+            
+            .btn {
+                min-width: 120px;
+                padding: 10px 15px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .card-container {
+                height: 300px;
+            }
+            
+            .word {
+                font-size: 28px;
+            }
+            
+            .meaning {
+                font-size: 24px;
+            }
+            
+            .mode-selector {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1><i class="fas fa-brain"></i> 智能英语单词闪卡系统</h1>
+            <p class="subtitle">自主添加单词 · 自动翻译 · 生词本复习</p>
+        </header>
+
+        <div class="mode-selector">
+            <button class="mode-btn active" id="all-words-btn">
+                <i class="fas fa-book"></i> 全部单词
+            </button>
+            <button class="mode-btn" id="review-btn">
+                <i class="fas fa-redo"></i> 生词本复习
+            </button>
+            <button class="lang-toggle" id="lang-toggle-btn">
+                <i class="fas fa-exchange-alt"></i> 切换到中文
+            </button>
+            <button class="mode-btn" id="add-word-btn">
+                <i class="fas fa-plus"></i> 添加单词
+            </button>
+        </div>
+
+        <div class="main-content">
+            <div class="card-container">
+                <div class="flashcard" id="flashcard">
+                    <div class="card-front">
+                        <div class="card-tag" id="card-tag">名词</div>
+                        <div class="card-number" id="card-number">1/0</div>
+                        <div class="word" id="word-front">Hello</div>
+                        <div class="phonetic" id="phonetic">/həˈləʊ/</div>
+                        <div class="example" id="example-front">Hello, nice to meet you.</div>
+                        <button class="pronunciation-btn" id="pronounce-front">
+                            <i class="fas fa-volume-up"></i> 发音
+                        </button>
+                        <button class="favorite-btn" id="favorite-btn">
+                            <i class="far fa-heart"></i>
+                        </button>
+                    </div>
+                    <div class="card-back">
+                        <div class="card-tag" id="card-tag-back">名词</div>
+                        <div class="card-number" id="card-number-back">1/0</div>
+                        <div class="meaning" id="meaning-back">你好</div>
+                        <div class="example" id="example-back">你好，很高兴见到你。</div>
+                        <button class="favorite-btn" id="favorite-btn-back">
+                            <i class="far fa-heart"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="controls">
+                <button class="btn btn-primary" id="flip-btn">
+                    <i class="fas fa-sync-alt"></i> 翻转卡片
+                </button>
+                <button class="btn btn-secondary" id="prev-btn">
+                    <i class="fas fa-arrow-left"></i> 上一个
+                </button>
+                <button class="btn btn-secondary" id="next-btn">
+                    <i class="fas fa-arrow-right"></i> 下一个
+                </button>
+                <button class="btn btn-accent" id="favorites-modal-btn">
+                    <i class="fas fa-bookmark"></i> 生词本 (<span id="favorites-count">0</span>)
+                </button>
+            </div>
+
+            <div class="stats">
+                <div class="stat-item">
+                    <div class="stat-value" id="total-words">0</div>
+                    <div class="stat-label">总单词数</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value" id="favorites-stat">0</div>
+                    <div class="stat-label">已收藏</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value" id="reviewed">0</div>
+                    <div class="stat-label">已学习</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 添加单词模态框 -->
+        <div class="modal" id="add-word-modal">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2 class="modal-title"><i class="fas fa-plus-circle"></i> 添加新单词</h2>
+                    <div class="close-modal" id="close-add-modal">&times;</div>
+                </div>
+                <form id="add-word-form">
+                    <div class="form-group">
+                        <label class="form-label">英文单词 *</label>
+                        <input type="text" class="form-input" id="english-word" 
+                               placeholder="输入英文单词" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">中文释义</label>
+                        <input type="text" class="form-input" id="chinese-meaning" 
+                               placeholder="点击右侧按钮自动获取中文释义" readonly>
+                        <button type="button" class="btn btn-secondary" id="translate-btn" style="width:100%; margin-top:10px;">
+                            <i class="fas fa-language"></i> 自动翻译
+                        </button>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">音标 (可选)</label>
+                        <input type="text" class="form-input" id="phonetic-input" 
+                               placeholder="如: /həˈləʊ/">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">例句 (可选)</label>
+                        <input type="text" class="form-input" id="example-input" 
+                               placeholder="输入例句">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">词性 (可选)</label>
+                        <select class="form-input" id="tag-input">
+                            <option value="名词">名词</option>
+                            <option value="动词">动词</option>
+                            <option value="形容词">形容词</option>
+                            <option value="副词">副词</option>
+                            <option value="介词">介词</option>
+                            <option value="连词">连词</option>
+                            <option value="代词">代词</option>
+                            <option value="感叹词">感叹词</option>
+                        </select>
+                    </div>
+                    <button type="submit" class="add-word-btn" id="submit-add-btn">
+                        <i class="fas fa-save"></i> 添加单词
+                    </button>
+                    <div class="message" id="add-message"></div>
+                </form>
+            </div>
+        </div>
+
+        <!-- 生词本模态框 -->
+        <div class="modal" id="favorites-modal">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2 class="modal-title"><i class="fas fa-bookmark"></i> 我的生词本</h2>
+                    <div class="close-modal" id="close-favorites-modal">&times;</div>
+                </div>
+                <p>已收藏的单词会在这里显示，点击开始复习可以进行生词本复习。</p>
+                
+                <div class="controls" style="justify-content:center; margin:20px 0;">
+                    <button class="btn btn-accent" id="start-review-btn">
+                        <i class="fas fa-play-circle"></i> 开始生词本复习
+                    </button>
+                </div>
+                
+                <div class="favorites-list" id="favorites-list">
+                    <!-- 收藏的单词会动态添加到这里 -->
+                    <div class="empty-message">
+                        <i class="far fa-folder-open" style="font-size:48px; margin-bottom:15px;"></i>
+                        <p>生词本为空，点击心形按钮收藏单词</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 单词数据存储
+        let words = JSON.parse(localStorage.getItem('flashcard-words')) || [];
+        let favorites = JSON.parse(localStorage.getItem('flashcard-favorites')) || [];
+        let currentIndex = 0;
+        let isChineseMode = false;
+        let isReviewMode = false;
+        let reviewWords = [];
+
+        // DOM 元素
+        const flashcard = document.getElementById('flashcard');
+        const wordFront = document.getElementById('word-front');
+        const phonetic = document.getElementById('phonetic');
+        const cardTag = document.getElementById('card-tag');
+        const cardNumber = document.getElementById('card-number');
+        const meaningBack = document.getElementById('meaning-back');
+        const exampleFront = document.getElementById('example-front');
+        const exampleBack = document.getElementById('example-back');
+        const cardTagBack = document.getElementById('card-tag-back');
+        const cardNumberBack = document.getElementById('card-number-back');
+        const favoriteBtn = document.getElementById('favorite-btn');
+        const favoriteBtnBack = document.getElementById('favorite-btn-back');
+        const pronounceFront = document.getElementById('pronounce-front');
+        
+        const allWordsBtn = document.getElementById('all-words-btn');
+        const reviewBtn = document.getElementById('review-btn');
+        const langToggleBtn = document.getElementById('lang-toggle-btn');
+        const addWordBtn = document.getElementById('add-word-btn');
+        const favoritesModalBtn = document.getElementById('favorites-modal-btn');
+        
+        const flipBtn = document.getElementById('flip-btn');
+        const prevBtn = document.getElementById('prev-btn');
+        const nextBtn = document.getElementById('next-btn');
+        
+        const totalWordsEl = document.getElementById('total-words');
+        const favoritesStat = document.getElementById('favorites-stat');
+        const favoritesCount = document.getElementById('favorites-count');
+        const reviewedEl = document.getElementById('reviewed');
+        
+        // 模态框元素
+        const addWordModal = document.getElementById('add-word-modal');
+        const favoritesModal = document.getElementById('favorites-modal');
+        const closeAddModal = document.getElementById('close-add-modal');
+        const closeFavoritesModal = document.getElementById('close-favorites-modal');
+        const addWordForm = document.getElementById('add-word-form');
+        const englishWordInput = document.getElementById('english-word');
+        const chineseMeaningInput = document.getElementById('chinese-meaning');
+        const phoneticInput = document.getElementById('phonetic-input');
+        const exampleInput = document.getElementById('example-input');
+        const tagInput = document.getElementById('tag-input');
+        const translateBtn = document.getElementById('translate-btn');
+        const submitAddBtn = document.getElementById('submit-add-btn');
+        const addMessage = document.getElementById('add-message');
+        const favoritesList = document.getElementById('favorites-list');
+        const startReviewBtn = document.getElementById('start-review-btn');
+
+        // 初始化应用
+        function initApp() {
+            updateStats();
+            if (words.length > 0) {
+                loadWord(currentIndex);
+            } else {
+                loadDefaultWord();
+            }
+            setupEventListeners();
+            updateFavoritesList();
+        }
+
+        // 加载默认单词
+        function loadDefaultWord() {
+            wordFront.textContent = "添加单词";
+            phonetic.textContent = "";
+            exampleFront.textContent = "点击右上角按钮开始添加单词";
+            cardTag.textContent = "提示";
+            cardNumber.textContent = "0/0";
+            meaningBack.textContent = "开始学习英语";
+            exampleBack.textContent = "使用添加单词功能创建你的单词本";
+            cardTagBack.textContent = "提示";
+            cardNumberBack.textContent = "0/0";
+            favoriteBtn.innerHTML = '<i class="far fa-heart"></i>';
+            favoriteBtnBack.innerHTML = '<i class="far fa-heart"></i>';
+            pronounceFront.style.display = 'none';
+        }
+
+        // 加载单词
+        function loadWord(index) {
+            if (words.length === 0) return;
+            
+            let word;
+            let total;
+            
+            if (isReviewMode && reviewWords.length > 0) {
+                word = reviewWords[index];
+                total = reviewWords.length;
+            } else {
+                word = words[index];
+                total = words.length;
+            }
+            
+            if (isChineseMode) {
+                // 中文模式：正面显示中文，背面显示英文
+                wordFront.textContent = word.meaning || "无释义";
+                phonetic.textContent = "";
+                exampleFront.textContent = word.exampleCN || "";
+                cardTag.textContent = word.tag || "未知";
+                cardNumber.textContent = `${index + 1}/${total}`;
+                
+                meaningBack.textContent = word.word;
+                exampleBack.textContent = word.example || "";
+                cardTagBack.textContent = word.tag || "未知";
+                cardNumberBack.textContent = `${index + 1}/${total}`;
+                pronounceFront.style.display = 'none';
+            } else {
+                // 英文模式：正面显示英文，背面显示中文
+                wordFront.textContent = word.word;
+                phonetic.textContent = word.phonetic || "";
+                exampleFront.textContent = word.example || "";
+                cardTag.textContent = word.tag || "未知";
+                cardNumber.textContent = `${index + 1}/${total}`;
+                
+                meaningBack.textContent = word.meaning || "无释义";
+                exampleBack.textContent = word.exampleCN || "";
+                cardTagBack.textContent = word.tag || "未知";
+                cardNumberBack.textContent = `${index + 1}/${total}`;
+                pronounceFront.style.display = 'flex';
+            }
+            
+            // 更新收藏按钮状态
+            const wordId = word.id || words.findIndex(w => w.word === word.word);
+            updateFavoriteButton(favorites.includes(wordId));
+            
+            // 显示卡片正面
+            flashcard.classList.remove('flipped');
+        }
+
+        // 更新收藏按钮状态
+        function updateFavoriteButton(isFavorite) {
+            if (isFavorite) {
+                favoriteBtn.innerHTML = '<i class="fas fa-heart"></i>';
+                favoriteBtnBack.innerHTML = '<i class="fas fa-heart"></i>';
+                favoriteBtn.classList.add('active');
+                favoriteBtnBack.classList.add('active');
+            } else {
+                favoriteBtn.innerHTML = '<i class="far fa-heart"></i>';
+                favoriteBtnBack.innerHTML = '<i class="far fa-heart"></i>';
+                favoriteBtn.classList.remove('active');
+                favoriteBtnBack.classList.remove('active');
+            }
+        }
+
+        // 切换收藏状态
+        function toggleFavorite() {
+            if (words.length === 0) return;
+            
+            let wordId;
+            if (isReviewMode && reviewWords.length > 0) {
+                const currentWord = reviewWords[currentIndex];
+                wordId = currentWord.id || words.findIndex(w => w.word === currentWord.word);
+            } else {
+                wordId = words[currentIndex].id || currentIndex;
+            }
+            
+            if (favorites.includes(wordId)) {
+                favorites = favorites.filter(id => id !== wordId);
+            } else {
+                favorites.push(wordId);
+            }
+            
+            localStorage.setItem('flashcard-favorites', JSON.stringify(favorites));
+            updateFavoriteButton(favorites.includes(wordId));
+            updateStats();
+            updateFavoritesList();
+        }
+
+        // 更新统计信息
+        function updateStats() {
+            totalWordsEl.textContent = words.length;
+            favoritesStat.textContent = favorites.length;
+            favoritesCount.textContent = favorites.length;
+            reviewedEl.textContent = Math.min(currentIndex + 1, words.length);
+        }
+
+        // 更新生词本列表
+        function updateFavoritesList() {
+            favoritesList.innerHTML = '';
+            
+            if (favorites.length === 0) {
+                const emptyMsg = document.createElement('div');
+                emptyMsg.className = 'empty-message';
+                emptyMsg.innerHTML = `
+                    <i class="far fa-folder-open" style="font-size:48px; margin-bottom:15px;"></i>
+                    <p>生词本为空，点击心形按钮收藏单词</p>
+                `;
+                favoritesList.appendChild(emptyMsg);
+                startReviewBtn.style.display = 'none';
+            } else {
+                startReviewBtn.style.display = 'flex';
+                
+                favorites.forEach(wordId => {
+                    const word = words.find(w => (w.id || words.indexOf(w)) === wordId);
+                    if (word) {
+                        const favoriteItem = document.createElement('div');
+                        favoriteItem.className = 'favorite-item';
+                        favoriteItem.innerHTML = `
+                            <div>
+                                <div class="favorite-word">${word.word}</div>
+                                <div class="favorite-meaning">${word.meaning || "无释义"}</div>
+                            </div>
+                            <button class="remove-btn" data-id="${wordId}">
+                                <i class="fas fa-times"></i>
+                            </button>
+                        `;
+                        favoritesList.appendChild(favoriteItem);
+                    }
+                });
+                
+                // 为移除按钮添加事件监听
+                document.querySelectorAll('.remove-btn').forEach(btn => {
+                    btn.addEventListener('click', function() {
+                        const wordId = parseInt(this.getAttribute('data-id'));
+                        removeFromFavorites(wordId);
+                    });
+                });
+            }
+        }
+
+        // 从生词本移除
+        function removeFromFavorites(wordId) {
+            favorites = favorites.filter(id => id !== wordId);
+            localStorage.setItem('flashcard-favorites', JSON.stringify(favorites));
+            updateStats();
+            updateFavoritesList();
+            
+            // 如果当前单词被移除，更新收藏按钮
+            const currentWordId = isReviewMode && reviewWords.length > 0 ? 
+                (reviewWords[currentIndex].id || words.findIndex(w => w.word === reviewWords[currentIndex].word)) :
+                (words[currentIndex].id || currentIndex);
+                
+            if (currentWordId === wordId) {
+                updateFavoriteButton(false);
+            }
+        }
+
+        // 自动翻译函数
+        async function translateWord(word) {
+            try {
+                // 显示加载状态
+                translateBtn.innerHTML = '<div class="loading"></div> 翻译中...';
+                translateBtn.disabled = true;
+                
+                // 使用多个翻译API源
+                const translation = await tryMultipleTranslationSources(word);
+                
+                if (translation) {
+                    chineseMeaningInput.value = translation;
+                    showMessage('翻译成功！', 'success');
+                } else {
+                    showMessage('翻译失败，请手动输入', 'error');
+                }
+            } catch (error) {
+                console.error('翻译错误:', error);
+                showMessage('翻译失败，请手动输入', 'error');
+            } finally {
+                translateBtn.innerHTML = '<i class="fas fa-language"></i> 自动翻译';
+                translateBtn.disabled = false;
+            }
+        }
+
+        // 尝试多个翻译源
+        async function tryMultipleTranslationSources(word) {
+            const sources = [
+                // 免费翻译API（需要替换为可用的API）
+                async () => {
+                    try {
+                        const response = await fetch(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(word)}&langpair=en|zh`);
+                        const data = await response.json();
+                        if (data.responseData && data.responseData.translatedText) {
+                            return data.responseData.translatedText;
+                        }
+                    } catch (e) {
+                        console.log('MyMemory API失败');
+                    }
+                    return null;
+                },
+                // 备用翻译方法：使用词典数据
+                async () => {
+                    const dictionary = {
+                        'hello': '你好',
+                        'world': '世界',
+                        'apple': '苹果',
+                        'banana': '香蕉',
+                        'computer': '电脑',
+                        'phone': '电话',
+                        'book': '书',
+                        'pen': '钢笔',
+                        'teacher': '老师',
+                        'student': '学生',
+                        'school': '学校',
+                        'house': '房子',
+                        'car': '汽车',
+                        'dog': '狗',
+                        'cat': '猫',
+                        'water': '水',
+                        'food': '食物',
+                        'friend': '朋友',
+                        'family': '家庭',
+                        'time': '时间',
+                        'day': '天',
+                        'night': '夜晚',
+                        'sun': '太阳',
+                        'moon': '月亮',
+                        'star': '星星'
+                    };
+                    return dictionary[word.toLowerCase()] || null;
+                }
+            ];
+            
+            for (const source of sources) {
+                try {
+                    const result = await source();
+                    if (result) {
+                        // 清理翻译结果，移除英文单词
+                        return result.replace(new RegExp(word, 'gi'), '').trim();
+                    }
+                } catch (e) {
+                    console.log('翻译源失败:', e);
+                }
+            }
+            
+            return null;
+        }
+
+        // 显示消息
+        function showMessage(text, type) {
+            addMessage.textContent = text;
+            addMessage.className = `message ${type}`;
+            setTimeout(() => {
+                addMessage.style.display = 'none';
+            }, 3000);
+        }
+
+        // 添加新单词
+        function addNewWord(wordData) {
+            // 为单词生成唯一ID
+            wordData.id = words.length > 0 ? Math.max(...words.map(w => w.id || 0)) + 1 : 1;
+            
+            // 检查是否已存在相同单词
+            const existingIndex = words.findIndex(w => w.word.toLowerCase() === wordData.word.toLowerCase());
+            if (existingIndex !== -1) {
+                showMessage('该单词已存在！', 'error');
+                return false;
+            }
+            
+            words.push(wordData);
+            localStorage.setItem('flashcard-words', JSON.stringify(words));
+            updateStats();
+            
+            // 加载新添加的单词
+            currentIndex = words.length - 1;
+            loadWord(currentIndex);
+            
+            showMessage('单词添加成功！', 'success');
+            return true;
+        }
+
+        // 切换到复习模式
+        function switchToReviewMode() {
+            isReviewMode = true;
+            reviewBtn.classList.add('active');
+            allWordsBtn.classList.remove('active');
+            langToggleBtn.style.display = 'none';
+            addWordBtn.style.display = 'none';
+            
+            // 获取生词本单词
+            reviewWords = words.filter(word => {
+                const wordId = word.id || words.indexOf(word);
+                return favorites.includes(wordId);
+            });
+            
+            if (reviewWords.length > 0) {
+                currentIndex = 0;
+                loadWord(currentIndex);
+            } else {
+                wordFront.textContent = "无生词";
+                phonetic.textContent = "";
+                exampleFront.textContent = "请先收藏一些单词到生词本";
+                cardTag.textContent = "提示";
+                cardNumber.textContent = "0/0";
+                meaningBack.textContent = "无生词";
+                exampleBack.textContent = "";
+                cardTagBack.textContent = "提示";
+                cardNumberBack.textContent = "0/0";
+                pronounceFront.style.display = 'none';
+            }
+        }
+
+        // 切换到全部单词模式
+        function switchToAllWordsMode() {
+            isReviewMode = false;
+            allWordsBtn.classList.add('active');
+            reviewBtn.classList.remove('active');
+            langToggleBtn.style.display = 'flex';
+            addWordBtn.style.display = 'flex';
+            
+            if (words.length > 0) {
+                currentIndex = Math.min(currentIndex, words.length - 1);
+                loadWord(currentIndex);
+            } else {
+                loadDefaultWord();
+            }
+        }
+
+        // 语音发音
+        function speakWord(text) {
+            if ('speechSynthesis' in window) {
+                speechSynthesis.cancel();
+                const utterance = new SpeechSynthesisUtterance(text);
+                utterance.lang = 'en-US';
+                utterance.rate = 0.8;
+                speechSynthesis.speak(utterance);
+            }
+        }
+
+        // 设置事件监听器
+        function setupEventListeners() {
+            // 卡片翻转
+            flashcard.addEventListener('click', () => {
+                flashcard.classList.toggle('flipped');
+            });
+            
+            flipBtn.addEventListener('click', () => {
+                flashcard.classList.toggle('flipped');
+            });
+            
+            // 导航按钮
+            prevBtn.addEventListener('click', () => {
+                if (isReviewMode && reviewWords.length > 0) {
+                    currentIndex = (currentIndex - 1 + reviewWords.length) % reviewWords.length;
+                    loadWord(currentIndex);
+                } else if (words.length > 0) {
+                    currentIndex = (currentIndex - 1 + words.length) % words.length;
+                    loadWord(currentIndex);
+                }
+                updateStats();
+            });
+            
+            nextBtn.addEventListener('click', () => {
+                if (isReviewMode && reviewWords.length > 0) {
+                    currentIndex = (currentIndex + 1) % reviewWords.length;
+                    loadWord(currentIndex);
+                } else if (words.length > 0) {
+                    currentIndex = (currentIndex + 1) % words.length;
+                    loadWord(currentIndex);
+                }
+                updateStats();
+            });
+            
+            // 收藏按钮
+            favoriteBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                toggleFavorite();
+            });
+            
+            favoriteBtnBack.addEventListener('click', (e) => {
+                e.stopPropagation();
+                toggleFavorite();
+            });
+            
+            // 发音按钮
+            pronounceFront.addEventListener('click', (e) => {
+                e.stopPropagation();
+                if (words.length > 0) {
+                    const word = isReviewMode && reviewWords.length > 0 ? 
+                        reviewWords[currentIndex] : words[currentIndex];
+                    speakWord(word.word);
+                }
+            });
+            
+            // 模式切换
+            allWordsBtn.addEventListener('click', switchToAllWordsMode);
+            reviewBtn.addEventListener('click', switchToReviewMode);
+            
+            // 中英文切换
+            langToggleBtn.addEventListener('click', () => {
+                isChineseMode = !isChineseMode;
+                if (isChineseMode) {
+                    langToggleBtn.innerHTML = '<i class="fas fa-exchange-alt"></i> 切换到英文';
+                    langToggleBtn.classList.add('active');
+                } else {
+                    langToggleBtn.innerHTML = '<i class="fas fa-exchange-alt"></i> 切换到中文';
+                    langToggleBtn.classList.remove('active');
+                }
+                if (words.length > 0 || (isReviewMode && reviewWords.length > 0)) {
+                    loadWord(currentIndex);
+                }
+            });
+            
+            // 添加单词按钮
+            addWordBtn.addEventListener('click', () => {
+                addWordModal.style.display = 'flex';
+                document.body.style.overflow = 'hidden';
+            });
+            
+            // 生词本按钮
+            favoritesModalBtn.addEventListener('click', () => {
+                updateFavoritesList();
+                favoritesModal.style.display = 'flex';
+                document.body.style.overflow = 'hidden';
+            });
+            
+            // 关闭模态框
+            closeAddModal.addEventListener('click', () => {
+                addWordModal.style.display = 'none';
+                document.body.style.overflow = 'auto';
+            });
+            
+            closeFavoritesModal.addEventListener('click', () => {
+                favoritesModal.style.display = 'none';
+                document.body.style.overflow = 'auto';
+            });
+            
+            // 点击模态框外部关闭
+            addWordModal.addEventListener('click', (e) => {
+                if (e.target === addWordModal) {
+                    addWordModal.style.display = 'none';
+                    document.body.style.overflow = 'auto';
+                }
+            });
+            
+            favoritesModal.addEventListener('click', (e) => {
+                if (e.target === favoritesModal) {
+                    favoritesModal.style.display = 'none';
+                    document.body.style.overflow = 'auto';
+                }
+            });
+            
+            // 翻译按钮
+            translateBtn.addEventListener('click', async () => {
+                const word = englishWordInput.value.trim();
+                if (!word) {
+                    showMessage('请输入英文单词', 'error');
+                    return;
+                }
+                await translateWord(word);
+            });
+            
+            // 添加单词表单
+            addWordForm.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                
+                const word = englishWordInput.value.trim();
+                const meaning = chineseMeaningInput.value.trim();
+                const phonetic = phoneticInput.value.trim();
+                const example = exampleInput.value.trim();
+                const tag = tagInput.value;
+                
+                if (!word) {
+                    showMessage('请输入英文单词', 'error');
+                    return;
+                }
+                
+                if (!meaning) {
+                    showMessage('请输入中文释义或点击自动翻译', 'error');
+                    return;
+                }
+                
+                // 准备单词数据
+                const wordData = {
+                    word: word,
+                    meaning: meaning,
+                    phonetic: phonetic,
+                    example: example,
+                    tag: tag,
+                    exampleCN: meaning // 简单示例
+                };
+                
+                // 添加单词
+                if (addNewWord(wordData)) {
+                    // 重置表单
+                    addWordForm.reset();
+                    setTimeout(() => {
+                        addWordModal.style.display = 'none';
+                        document.body.style.overflow = 'auto';
+                    }, 1500);
+                }
+            });
+            
+            // 开始复习按钮
+            startReviewBtn.addEventListener('click', () => {
+                favoritesModal.style.display = 'none';
+                document.body.style.overflow = 'auto';
+                switchToReviewMode();
+            });
+            
+            // 键盘快捷键
+            document.addEventListener('keydown', (e) => {
+                switch(e.key) {
+                    case ' ':
+                    case 'Enter':
+                        flashcard.classList.toggle('flipped');
+                        e.preventDefault();
+                        break;
+                    case 'ArrowLeft':
+                        prevBtn.click();
+                        e.preventDefault();
+                        break;
+                    case 'ArrowRight':
+                        nextBtn.click();
+                        e.preventDefault();
+                        break;
+                    case 'f':
+                    case 'F':
+                        toggleFavorite();
+                        e.preventDefault();
+                        break;
+                    case 'Escape':
+                        addWordModal.style.display = 'none';
+                        favoritesModal.style.display = 'none';
+                        document.body.style.overflow = 'auto';
+                        break;
+                }
+            });
+        }
+
+        // 初始化应用
+        initApp();
+    </script>
+</body>
+</html>
